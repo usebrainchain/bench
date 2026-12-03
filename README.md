@@ -127,10 +127,10 @@ This rebuilds `results/2026-W47.json` and `results/2026-W47.md`, the weekly repo
 
 ```sh
 node report.mjs --quality --input runs/2026-W47.json --input runs/2026-W47-median.json \
-  --replay results/replay/2026-11-22.json --out /tmp/bench-quality
+  --input runs/2026-W49.json --replay results/replay/2026-11-22.json --keep results/quality.json --out /tmp/bench-quality
 ```
 
-This rebuilds the published part of `results/quality.json`. Every verdict links to its public decision record, which holds both graders' answers. The report fetches each record once from `https://brain.usebrainchain.com/records/` and keeps it in `runs/records/`. It refuses a record that names another payment, whose evidence hash differs from the link, or whose verdict does not follow from its answers under the run's rule. `--offline` fetches nothing. The held-out run and its share of the replay are in the committed file and cannot be rebuilt from this repository.
+This rebuilds the published part of `results/quality.json`. Every verdict links to its public decision record, which holds both graders' answers. The report fetches each record once from `https://brain.usebrainchain.com/records/` and keeps it in `runs/records/`. It refuses a record that names another payment, whose evidence hash differs from the link, or whose verdict does not follow from its answers under the run's rule. `--offline` fetches nothing. The held-out run and its share of the replay are in the committed file and cannot be rebuilt from this repository, so `--keep` carries them over from the file it is given. A new week is added by naming its run with another `--input`.
 
 ### quality.json
 

@@ -16,7 +16,9 @@ import {
   markdown,
   median,
   qualityMarkdown,
+  keepEarlier,
   readRecord,
+  weighted,
   validateManifest,
   validateReplay,
   wilson,
@@ -329,14 +331,14 @@ test("a record is read only when it is this grade's and its verdict follows from
   const { manifest, records } = graded("median");
   const entry = manifest.entries.find((item) => item.case === "algorithms-edit-distance-b" && item.path === "without-checks");
   const record = records.get("algorithms-edit-distance-b without-checks");
-  assert.deepEqual(readRecord(entry, record), { paid: [0.7, 0.95], models: ["jev-1.14.0", "second-model"], rule: "median", checksFailed: false });
+  assert.deepEqual(readRecord(entry, record), { paid: [0.7, 0.95], answers: [0.7, 0.95, undefined], rules: { "lower-of": 0.7, median: 0.825 }, models: ["jev-1.14.0", "second-model", undefined], rule: "median", checksFailed: false, accepted: true });
   for (const [change, message] of [
     [(r) => { r.payments[0].transaction = hex(9); }, /names another payment/],
     [(r) => { r.jevPaid = 0.5; }, /does not follow from the graders' answers under median/],
     [(r) => { delete r.panel; }, /does not follow from the graders' answers under lower-of/],
-    [(r) => { delete r.second; }, /lacks a grader's answer/],
-    [(r) => { r.panel.judges = [{ paid: 1 }]; }, /holds a third grader/],
-    [(r) => { r.panel.rule = "majority"; }, /unknown rule majority/],
+    [(r) => { delete r.second; }, /not ones this report reads|does not follow/],
+    [(r) => { r.panel.judges = [{ paid: 1 }]; }, /does not follow from the graders' answers under median/],
+    [(r) => { r.panel.rule = "plurality"; }, /unknown rule plurality/],
     [(r) => { r.checks = "passed"; }, /run of the checks differs/],
     [(r) => { r.kind = "task"; }, /not a grade/],
   ]) {
@@ -463,4 +465,15 @@ test("quality.json round-trips and a held-out run gives totals only", async (t) 
   const text = JSON.stringify(quality);
   for (const item of task) assert.equal(text.includes(item.id), false, item.id);
   assert.equal(text.includes(task[0].task), false);
+});
+
+test("the weighted rule drops a grader that gave no answer, and an earlier quality.json keeps the runs this checkout cannot rebuild", () => {
+  assert.equal(weighted([0.8, 1, undefined], [0.25, 0.75, 0]), 0.95);
+  assert.equal(weighted([0.4, undefined, 1], [0.25, 0.75, 0]), 0.4);
+  const earlier = { runs: [{ name: "b-held-out" }, { name: "a" }], replay: { date: "d", runs: [{ name: "b-held-out" }, { name: "a" }] } };
+  const now = { runs: [{ name: "c" }, { name: "a" }], replay: { date: "e", runs: [{ name: "a" }] } };
+  const merged = keepEarlier(now, earlier);
+  assert.deepEqual(merged.runs.map((run) => run.name), ["a", "b-held-out", "c"]);
+  assert.deepEqual(merged.replay.runs.map((run) => run.name), ["a", "b-held-out"]);
+  assert.equal(merged.replay.date, "e");
 });

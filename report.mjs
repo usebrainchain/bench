@@ -9,7 +9,7 @@ import { canonical, PATHS, selectEntries } from "./lib/requests.mjs";
 import { decisionPage, presetFor, SERVICE, statusUrl } from "./lib/service.mjs";
 
 const USAGE = `node report.mjs --input runs/NAME.json [--partial] [--out DIR]
-node report.mjs --quality --input runs/A.json [--input runs/B.json ...] [--replay FILE] [--records DIR] [--offline] [--out DIR]
+node report.mjs --quality --input runs/A.json [--input runs/B.json ...] [--replay FILE] [--keep FILE] [--records DIR] [--offline] [--out DIR]
 
 The first form joins each verdict in a run's manifest with its case's label and writes results/<week>.json and
 results/<week>.md. It builds the inscription record, reads nothing over the network and sends nothing. --partial
@@ -18,7 +18,7 @@ reports a run whose grades are not all decided.
 --quality reads each grade's decision record, the public record its verdict links to, for both graders' answers. It
 measures every rule, each grader alone and their calibration, adds an offline replay given with --replay, and writes
 quality.json. Records are kept in --records (runs/records by default) and fetched only from ${SERVICE}/records/
-when missing. --offline fetches nothing. --out writes to another directory than results/.`;
+when missing. --offline fetches nothing. --keep carries over the runs and replay rows of an earlier quality.json that this checkout cannot rebuild, the held-out ones. --out writes to another directory than results/.`;
 
 const Z = 1.959964;
 const LABELS = { "with-checks": "With checks", "without-checks": "Without checks", "with-schema": "With a schema" };
@@ -219,6 +219,15 @@ export function median(paid) {
 // With two graders the median is their average. Under every rule a delivery whose checks fail is refused first.
 export const RULES = { "lower-of": (paid) => Math.min(...paid), median };
 
+/** The weighted rule: each answer counts by its weight, and a grader that gave no answer drops out of the sum. */
+export function weighted(answers, weights) {
+  const used = answers.flatMap((answer, index) => (answer === undefined ? [] : [[answer, weights[index] ?? 0]]));
+  const total = used.reduce((sum, [, weight]) => sum + weight, 0);
+  return total === 0 ? undefined : Number((used.reduce((sum, [answer, weight]) => sum + answer * weight, 0) / total).toFixed(4));
+}
+
+const RULE_NAMES = ["lower-of", "median", "majority", "weighted"];
+
 const DEFINITIONS = {
   wrongPaid: "Wrong deliveries paid, out of every wrong delivery graded.",
   correctRefused: "Correct deliveries refused, out of every correct delivery graded.",
@@ -227,7 +236,7 @@ const DEFINITIONS = {
   bar: "A delivery is paid when its pass probability reaches the bar.",
   target: "The share of correct work refused that the grade route aims to stay under.",
   rules:
-    "How the two graders' pass probabilities become one. lower-of takes the lower one. median takes the median, which for two graders is their average. Under every rule a delivery whose checks fail is refused before the graders count.",
+    "How the two graders' pass probabilities become one. lower-of takes the lowest one. median takes the median, which for two graders is their average. majority follows the side most graders took. weighted counts each grader by its weight, 0.25 for the first and 0.75 for the second, and calls a third grader only to settle a split. A rule appears for a run only when its records hold it. Under weighted the first grader can still refuse a delivery whose weighted probability reaches the bar, so the rule as paid counts the verdicts the service gave. Under every rule a delivery whose checks fail is refused before the graders count.",
   rule: "The rule the service paid by when the run was graded. Its numbers are the run's recorded verdicts. The other rules are applied to the same recorded answers.",
   graders:
     "Each grader alone at the bar, from the answer the decision record of each grade holds. judged counts the grades whose checks did not fail, the ones a grader's answer could decide.",
@@ -290,17 +299,31 @@ export function readRecord(entry, record) {
   guard(!evidence || record.evidence === evidence, `${name}: the record's evidence differs from the hash its link names`);
   guard(GRADE.test(entry.paymentTx ?? "") && record.payments?.some((payment) => payment.transaction?.toLowerCase() === entry.paymentTx), `${name}: the record names another payment`);
   guard((record.checks ?? null) === (entry.checks ?? null), `${name}: the record's run of the checks differs from the manifest's`);
-  const paid = [record.jevPaid, record.second?.paid];
-  guard(paid.every(isProbability), `${name}: the record lacks a grader's answer`);
-  guard((record.panel?.judges ?? []).length === 0, `${name}: the record holds a third grader, which this report does not read`);
+  const judges = record.panel?.judges ?? [];
+  const answers = [record.jevPaid, record.second?.paid, judges[0]?.paid];
+  guard(isProbability(answers[0]) && (record.second === undefined || isProbability(answers[1])) && judges.every((judge) => isProbability(judge.paid)), `${name}: the record lacks a grader's answer`);
+  guard(judges.length <= 1 && (record.second !== undefined || judges.length > 0 || !record.panel), `${name}: the record's graders are not ones this report reads`);
+  const paid = answers.filter((answer) => answer !== undefined);
   // Records from before the panel name no rule; they were paid by the lower of the two answers, and the check below holds them to it.
   const rule = record.panel?.rule ?? "lower-of";
-  guard(Object.hasOwn(RULES, rule), `${name}: the record names the unknown rule ${rule}`);
+  guard(RULE_NAMES.includes(rule), `${name}: the record names the unknown rule ${rule}`);
   guard(entry.bar === BAR, `${name}: graded at a bar other than ${BAR}`);
   const checksFailed = entry.checks === "failed";
-  const pass = checksFailed ? 0 : RULES[rule](paid);
-  guard(Math.abs(pass - entry.passProbability) < 1e-9 && entry.accepted === pass >= BAR, `${name}: its verdict does not follow from the graders' answers under ${rule}`);
-  return { paid, models: [record.model, record.second.model], rule, checksFailed };
+  // Each rule's value comes from the record when it holds one. The ones this report can recompute must match.
+  const recorded = record.panel?.rules ?? {};
+  const computed = { "lower-of": RULES["lower-of"](paid), median: RULES.median(paid), ...(record.panel?.weights ? { weighted: weighted(answers, record.panel.weights) } : {}) };
+  const rules = {};
+  for (const option of RULE_NAMES) {
+    if (recorded[option] !== undefined) guard(computed[option] === undefined || Math.abs(recorded[option] - computed[option]) < 1e-9, `${name}: the record's ${option} value does not follow from the graders' answers`);
+    const value = recorded[option] ?? computed[option];
+    if (value !== undefined && (option === "lower-of" || option === "median" || recorded[option] !== undefined || option === rule)) rules[option] = value;
+  }
+  guard(rules[rule] !== undefined, `${name}: the record holds no value for ${rule}`);
+  const pass = checksFailed ? 0 : rules[rule];
+  // The weighted rule's answer can refuse a delivery whose probability reaches the bar, so there the verdict may only be lower than the probability allows.
+  const follows = rule === "weighted" ? !entry.accepted || pass >= BAR : entry.accepted === pass >= BAR;
+  guard(Math.abs(pass - entry.passProbability) < 1e-9 && follows, `${name}: its verdict does not follow from the graders' answers under ${rule}`);
+  return { paid, answers, rules, models: [record.model, record.second?.model, judges[0]?.model], rule, checksFailed, accepted: entry.accepted };
 }
 
 function gradeRows(name, manifest, records) {
@@ -315,7 +338,7 @@ function gradeRows(name, manifest, records) {
   return rows;
 }
 
-const decides = (rule) => (row) => !row.checksFailed && RULES[rule](row.paid) >= BAR;
+const decides = (rule) => (row) => !row.checksFailed && (rule === row.rule ? row.accepted : row.rules[rule] >= BAR);
 
 function outcomes(rows, paid) {
   const wrong = rows.filter((row) => row.expected === "reject");
@@ -358,12 +381,12 @@ export function calibration(points) {
 const correct = (row) => row.expected === "accept";
 
 function grader(rows, index) {
-  const judged = rows.filter((row) => !row.checksFailed);
+  const judged = rows.filter((row) => !row.checksFailed && row.answers[index] !== undefined);
   return {
-    model: names(rows.map((row) => row.models[index])),
+    model: names(judged.map((row) => row.models[index])),
     judged: judged.length,
-    ...outcomes(judged, (row) => row.paid[index] >= BAR),
-    calibration: calibration(judged.map((row) => [row.paid[index], correct(row)])),
+    ...outcomes(judged, (row) => row.answers[index] >= BAR),
+    calibration: calibration(judged.map((row) => [row.answers[index], correct(row)])),
   };
 }
 
@@ -380,8 +403,8 @@ function runQuality(name, manifest, rows) {
     rule: [...rules][0],
     grades: manifest.entries.length,
     graded: rows.length,
-    rules: Object.fromEntries(Object.keys(RULES).map((rule) => [rule, { ...outcomes(rows, decides(rule)), byPath: byPath(rows, decides(rule)) }])),
-    graders: { jev: grader(rows, 0), second: grader(rows, 1) },
+    rules: Object.fromEntries(RULE_NAMES.filter((rule) => rows.every((row) => row.rules[rule] !== undefined)).map((rule) => [rule, { ...outcomes(rows, decides(rule)), byPath: byPath(rows, decides(rule)) }])),
+    graders: { jev: grader(rows, 0), second: grader(rows, 1), ...(rows.some((row) => row.answers[2] !== undefined) ? { third: grader(rows, 2) } : {}) },
     recorded: { judged: judged.length, calibration: calibration(judged.map((row) => [row.passProbability, correct(row)])) },
   };
 }
@@ -471,6 +494,18 @@ export function buildQuality(inputs, replay) {
   };
 }
 
+/** Runs and replay rows in an earlier quality.json that this checkout cannot rebuild, the held-out ones, stay as they were. */
+export function keepEarlier(quality, earlier) {
+  const have = new Set(quality.runs.map((run) => run.name));
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  const runs = [...quality.runs, ...earlier.runs.filter((run) => !have.has(run.name))].sort(byName);
+  const replay = quality.replay ?? earlier.replay;
+  if (!replay) return { ...quality, runs };
+  const rebuilt = new Set((quality.replay?.runs ?? []).map((run) => run.name));
+  const kept = (earlier.replay?.runs ?? []).filter((run) => !rebuilt.has(run.name));
+  return { ...quality, runs, replay: { ...replay, runs: [...replay.runs, ...kept].sort(byName) } };
+}
+
 // Short objects and arrays print on one line, so a share or a calibration bin reads as one row.
 export function compactJson(value, indent = "") {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
@@ -498,7 +533,7 @@ export function qualityMarkdown(quality) {
   const runs = quality.runs.flatMap((run) => {
     const label = `${run.name} (${run.sets.join(", ")})`;
     return [
-      ...Object.keys(RULES).map((rule) => line(label, rule === run.rule ? `${rule}, as paid` : rule, run.rules[rule])),
+      ...RULE_NAMES.filter((rule) => run.rules[rule]).map((rule) => line(label, rule === run.rule ? `${rule}, as paid` : rule, run.rules[rule])),
       ...Object.values(run.graders).map((one) => line(label, `${one.model} alone`, one)),
     ];
   });
@@ -525,6 +560,7 @@ async function main() {
       partial: { type: "boolean" },
       quality: { type: "boolean" },
       replay: { type: "string" },
+      keep: { type: "string" },
       records: { type: "string" },
       offline: { type: "boolean" },
       out: { type: "string" },
@@ -552,7 +588,8 @@ async function main() {
     validateManifest(manifest);
     runs.push({ name: basename(input, ".json"), manifest, records: await loadRecords(manifest, { dir, offline: args.offline }) });
   }
-  const quality = buildQuality(runs, args.replay ? validateReplay(read(args.replay)) : undefined);
+  const built = buildQuality(runs, args.replay ? validateReplay(read(args.replay)) : undefined);
+  const quality = args.keep ? keepEarlier(built, read(args.keep)) : built;
   const file = writeQuality(quality, out);
   console.log(qualityMarkdown(quality));
   console.log(`Wrote ${relative(process.cwd(), file)}.`);
