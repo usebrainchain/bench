@@ -4,3 +4,4 @@ runs/*
 !runs/2026-W47-median.json
 node_modules/
 .DS_Store
+!runs/2026-W49.json
