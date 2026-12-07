@@ -5,3 +5,4 @@ runs/*
 node_modules/
 .DS_Store
 !runs/2026-W49.json
+!runs/2026-W50.json
