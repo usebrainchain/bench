@@ -87,8 +87,9 @@ async function harness(t, configuration = {}) {
         const entry = manifest.entries.find((item) => item.phase === "submitted");
         assert.equal(url, ENDPOINT);
         assert.ok(init.headers["PAYMENT-SIGNATURE"].length > 0);
+        assert.equal(init.headers["PAYMENT-SIGNATURE"], entry.payment, "the payment is in the manifest before it is sent");
         assert.equal(createHash("sha256").update(init.body).digest("hex"), entry.payloadHash, "the body is the case's request");
-        return configuration.post?.(entry, view) ?? Response.json(decided(entry));
+        return configuration.post?.(entry, view, init) ?? Response.json(decided(entry));
       }
       counts.polls += 1;
       assert.equal(init.method, "GET");
@@ -229,6 +230,9 @@ test("an unanswered payment is never paid again: resume only reads it, continue 
   assert.match(first.entries[0].grade, /^0x[0-9a-f]{64}$/);
   assert.equal(first.entries[0].error, "socket closed after 0x…");
   assert.equal(first.reservedUnits, "10000");
+  assert.equal(h.counts.posts, 4, "the request is sent again three times with the same payment");
+  assert.equal(first.entries[0].resent, 3);
+  assert.ok(first.entries[0].payment, "a payment that may have been taken stays on record for a person");
   await assert.rejects(runBench(h.options, h.deps), /exists: --resume reads its grades/);
   await assert.rejects(runBench({ mode: "continue", output: h.output, waitSeconds: 0 }, h.deps), /may have been paid without a verdict, so nothing more is paid/);
   assert.equal(h.counts.signatures, 1);
@@ -243,6 +247,7 @@ test("an unanswered payment is never paid again: resume only reads it, continue 
     },
   });
   assert.deepEqual(phases(resumed), ["completed", "planned", "planned"]);
+  assert.equal(resumed.entries[0].payment, undefined);
 
   h.configuration.post = undefined;
   const continued = await runBench({ mode: "continue", output: h.output, waitSeconds: 0 }, h.deps);
@@ -250,6 +255,72 @@ test("an unanswered payment is never paid again: resume only reads it, continue 
   assert.equal(continued.entries[0].attemptedAt, first.entries[0].attemptedAt);
   assert.equal(h.counts.signatures, 3);
   assert.equal(continued.reservedUnits, "30000");
+});
+
+const gatewayPage = () => new Response("<!DOCTYPE html><html><body>502 Bad Gateway</body></html>", { status: 502, headers: { "content-type": "text/html" } });
+
+test("a reply lost at a gateway is asked for again with the same payment, and nothing is signed twice", async (t) => {
+  const sent = new Map();
+  const h = await harness(t, {
+    post: (entry, _view, init) => {
+      sent.set(entry.grade, [...(sent.get(entry.grade) ?? []), init.headers["PAYMENT-SIGNATURE"]]);
+      if (sent.get(entry.grade).length === 1) return gatewayPage();
+    },
+  });
+  const manifest = await runBench(h.options, h.deps);
+  assert.deepEqual(phases(manifest), ["completed", "completed", "completed"]);
+  assert.deepEqual(nothingPaid(h.counts), { accounts: 1, signatures: 3, posts: 6 });
+  assert.equal(h.counts.polls, 0);
+  for (const [first, second] of sent.values()) assert.equal(second, first);
+  assert.ok(manifest.entries.every((entry) => entry.resent === 1 && entry.httpStatus === 200 && !entry.error));
+  const text = readFileSync(h.output, "utf8");
+  assert.ok([...sent.values()].every(([header]) => !text.includes(header)), "a settled grade's payment leaves the manifest");
+});
+
+test("a reply still lost after the resends is read at its status, and its payment is kept until the grade settles", async (t) => {
+  let header;
+  const h = await harness(t, {
+    post: (entry, _view, init) => {
+      if (h.counts.posts > 4) return;
+      header = init.headers["PAYMENT-SIGNATURE"];
+      return gatewayPage();
+    },
+    poll: (entry, view) => Response.json(view(entry.grade, "paid")),
+  });
+  const first = await runBench(h.options, h.deps);
+  assert.deepEqual(phases(first), ["pending", "completed", "completed"]);
+  assert.equal(h.counts.posts, 6);
+  assert.equal(first.entries[0].state, "paid");
+  assert.equal(first.entries[0].resent, 3);
+  assert.match(first.entries[0].error, /is not valid JSON/);
+  assert.equal(first.entries[0].payment, header);
+  assert.equal(h.saved().entries[0].payment, header);
+  assert.equal(h.counts.signatures, 3);
+
+  h.configuration.poll = undefined;
+  const resumed = await runBench({ mode: "resume", output: h.output, waitSeconds: 0 }, h.deps);
+  assert.deepEqual(phases(resumed), ["completed", "completed", "completed"]);
+  assert.equal(readFileSync(h.output, "utf8").includes(header), false);
+  assert.equal(h.counts.signatures, 3);
+});
+
+test("a 5xx that charged nothing is sent again, and the desk's own 502 with the grade is taken as it is", async (t) => {
+  const retry = await harness(t, {
+    post: () => (retry.counts.posts === 1 ? Response.json({ error: "The payment could not be checked just now. Nothing was charged; try again." }, { status: 503 }) : undefined),
+  });
+  const retried = await runBench(retry.options, retry.deps);
+  assert.deepEqual(phases(retried), ["completed", "completed", "completed"]);
+  assert.equal(retried.entries[0].resent, 1);
+  assert.equal(retry.counts.posts, 4);
+
+  const desk = await harness(t, {
+    post: (entry, view) => Response.json({ error: "BrainChain could not grade the work just now.", ...view(entry.grade, "paid") }, { status: 502 }),
+  });
+  const read = await runBench(desk.options, desk.deps);
+  assert.deepEqual(phases(read), ["completed", "completed", "completed"]);
+  assert.equal(desk.counts.posts, 3);
+  assert.equal(desk.counts.polls, 3);
+  assert.ok(read.entries.every((entry) => entry.httpStatus === 502 && entry.resent === undefined && entry.payment === undefined));
 });
 
 function viewOf(h, grade) {

@@ -23,12 +23,15 @@ node run.mjs --continue --output runs/NAME.json [--wait-seconds 180]
 
 --dry prints the run and reads no key. --execute pays for each grade through ${SERVICE}/x402/grades/for/${PARTNER}
 and records it in the manifest before it signs. --resume reads the grades a manifest paid for and never signs.
---continue pays for the grades a stopped run never signed. Paying reads the key from the file BENCH_PAYER_KEY_FILE names.`;
+--continue pays for the grades a stopped run never signed. Paying reads the key from the file BENCH_PAYER_KEY_FILE names.
+A reply lost on its way back is asked for again with the same signed payment, which is never settled twice.`;
 
 const MAX_TIMEOUT_SECONDS = 600;
 // The desk retries a paid grade until Jev decides it, so one slow grade is no reason to stop. Three undecided at once
 // means the judge is down, and more payments would only queue behind them.
 const MAX_UNDECIDED = 3;
+// Times a paid request is sent again with the same payment when its reply is lost, 5, 10 and 15 seconds apart.
+const RESENDS = 3;
 const GRADE = /^0x[0-9a-f]{64}$/;
 const HEX32 = /^0x[0-9a-f]{64}$/i;
 const STATES = ["paying", "unconfirmed", "failed", "paid", "graded"];
@@ -279,6 +282,7 @@ function applyView(entry, raw, preset) {
   guard(grade === entry.grade, "the service answered for another grade than the one paid for");
   Object.assign(entry, view);
   entry.phase = view.state === "graded" ? "completed" : view.state === "failed" ? "payment_failed" : "pending";
+  if (SETTLED.includes(entry.phase)) delete entry.payment;
 }
 
 async function read(entry, preset, deps) {
@@ -311,24 +315,49 @@ async function settle(entries, manifest, save, deps, waitSeconds) {
   }
 }
 
-async function submit(entry, request, header, preset, deps) {
-  const response = await deps.fetchImpl(preset.endpoint, {
-    method: "POST",
-    redirect: "error",
-    signal: AbortSignal.timeout(150_000),
-    headers: { "content-type": "application/json", "PAYMENT-SIGNATURE": header },
-    body: canonical(request),
-  });
-  entry.httpStatus = response.status;
-  // The desk answers these before it settles, and cancels the payment on a 403, so nothing was charged.
-  if ([400, 402, 403].includes(response.status)) {
-    const reply = await jsonBody(response).catch(() => ({}));
-    entry.phase = "payment_rejected";
-    entry.error = `the service answered ${response.status}${typeof reply.error === "string" ? `: ${safeError(reply.error)}` : ""}`;
-    return;
+/**
+ * Sends a paid request. A reply lost on the way back (a gateway's error page, a dropped connection, a 5xx without the
+ * grade) is asked for again with the same payment: the desk answers a payment it holds from that grade and never
+ * settles one twice, and one it never received it settles while the authorization is still valid.
+ */
+async function submit(entry, request, preset, deps) {
+  let lost;
+  for (let attempt = 0; attempt <= RESENDS; attempt += 1) {
+    if (attempt > 0) await deps.sleep(5000 * attempt);
+    const response = await deps
+      .fetchImpl(preset.endpoint, {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(150_000),
+        headers: { "content-type": "application/json", "PAYMENT-SIGNATURE": entry.payment },
+        body: canonical(request),
+      })
+      .catch((error) => error);
+    if (response instanceof Error) {
+      lost = response;
+      continue;
+    }
+    entry.httpStatus = response.status;
+    // The desk answers these before it settles, and cancels the payment on a 403, so nothing was charged.
+    if ([400, 402, 403].includes(response.status)) {
+      const reply = await jsonBody(response).catch(() => ({}));
+      entry.phase = "payment_rejected";
+      entry.error = `the service answered ${response.status}${typeof reply.error === "string" ? `: ${safeError(reply.error)}` : ""}`;
+      delete entry.payment;
+      return;
+    }
+    const reply = await jsonBody(response).catch((error) => error);
+    // The desk's own 502 carries the grade, paid and not decided yet.
+    if (reply instanceof Error || (response.status >= 500 && response.status !== 502)) {
+      lost = reply instanceof Error ? reply : new RunError(`the service answered ${response.status}`);
+      continue;
+    }
+    guard([200, 202, 409, 502].includes(response.status), `the service answered ${response.status}; the payment may have gone through`);
+    if (attempt > 0) entry.resent = attempt;
+    return applyView(entry, reply, preset);
   }
-  guard([200, 202, 409, 502].includes(response.status), `the service answered ${response.status}; the payment may have gone through`);
-  applyView(entry, await jsonBody(response), preset);
+  entry.resent = RESENDS;
+  throw lost;
 }
 
 /** The request each unpaid entry sends, rebuilt from the case files. */
@@ -372,10 +401,12 @@ async function pay(manifest, save, deps, waitSeconds) {
         entry.attemptedAt = timestamp(deps.now);
         await save();
       });
+      // The signed payment stays in the manifest until its grade settles, so a lost reply can be asked for again.
       entry.grade = payment.grade;
+      entry.payment = payment.header;
       entry.phase = "submitted";
       await save();
-      await submit(entry, built.request, payment.header, manifest.preset, deps);
+      await submit(entry, built.request, manifest.preset, deps);
     } catch (error) {
       entry.error = safeError(error);
       entry.phase = entry.attemptedAt ? "manual_reconciliation" : "blocked_before_payment";
