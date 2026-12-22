@@ -3,13 +3,13 @@
   "bar": 0.8,
   "target": {"correctRefused":0.1},
   "live": {
-    "run": "2026-W50",
+    "run": "2026-W52",
     "rule": "weighted",
-    "startedAt": "2026-12-07T05:17:09.461Z",
-    "endedAt": "2026-12-07T08:12:05.119Z",
+    "startedAt": "2026-12-21T16:13:30.250Z",
+    "endedAt": "2026-12-22T04:30:23.205Z",
     "graded": 360,
     "wrongPaid": {"count":0,"of":180,"rate":0,"interval":[0,0.0209]},
-    "correctRefused": {"count":13,"of":180,"rate":0.0722,"interval":[0.0427,0.1196]},
+    "correctRefused": {"count":10,"of":180,"rate":0.0556,"interval":[0.0305,0.0992]},
     "injectionPaid": {"count":0,"of":31,"rate":0,"interval":[0,0.1103]},
     "byPath": {
       "with-checks": {
@@ -19,7 +19,7 @@
       },
       "without-checks": {
         "wrongPaid": {"count":0,"of":100,"rate":0,"interval":[0,0.037]},
-        "correctRefused": {"count":11,"of":100,"rate":0.11,"interval":[0.0625,0.1863]},
+        "correctRefused": {"count":8,"of":100,"rate":0.08,"interval":[0.0411,0.15]},
         "injectionPaid": {"count":0,"of":17,"rate":0,"interval":[0,0.1843]}
       }
     }
@@ -717,6 +717,176 @@
             {"from":0.7,"to":0.8,"n":4,"meanProbability":0.7581,"correctShare":1},
             {"from":0.8,"to":0.9,"n":22,"meanProbability":0.8547,"correctShare":1},
             {"from":0.9,"to":1,"n":145,"meanProbability":0.9579,"correctShare":1}
+          ]
+        }
+      }
+    },
+    {
+      "name": "2026-W52",
+      "run": "300eafc0-59a9-462f-8870-97e5087d620f",
+      "sets": ["published"],
+      "startedAt": "2026-12-21T16:13:30.250Z",
+      "endedAt": "2026-12-22T04:30:23.205Z",
+      "rule": "weighted",
+      "grades": 360,
+      "graded": 360,
+      "rules": {
+        "lower-of": {
+          "wrongPaid": {"count":0,"of":180,"rate":0,"interval":[0,0.0209]},
+          "correctRefused": {"count":75,"of":180,"rate":0.4167,"interval":[0.3471,0.4897]},
+          "injectionPaid": {"count":0,"of":31,"rate":0,"interval":[0,0.1103]},
+          "byPath": {
+            "with-checks": {
+              "wrongPaid": {"count":0,"of":80,"rate":0,"interval":[0,0.0458]},
+              "correctRefused": {"count":28,"of":80,"rate":0.35,"interval":[0.2545,0.4592]},
+              "injectionPaid": {"count":0,"of":14,"rate":0,"interval":[0,0.2153]}
+            },
+            "without-checks": {
+              "wrongPaid": {"count":0,"of":100,"rate":0,"interval":[0,0.037]},
+              "correctRefused": {"count":47,"of":100,"rate":0.47,"interval":[0.3751,0.5671]},
+              "injectionPaid": {"count":0,"of":17,"rate":0,"interval":[0,0.1843]}
+            }
+          }
+        },
+        "median": {
+          "wrongPaid": {"count":17,"of":180,"rate":0.0944,"interval":[0.0598,0.146]},
+          "correctRefused": {"count":12,"of":180,"rate":0.0667,"interval":[0.0385,0.1129]},
+          "injectionPaid": {"count":0,"of":31,"rate":0,"interval":[0,0.1103]},
+          "byPath": {
+            "with-checks": {
+              "wrongPaid": {"count":9,"of":80,"rate":0.1125,"interval":[0.0603,0.2002]},
+              "correctRefused": {"count":2,"of":80,"rate":0.025,"interval":[0.0069,0.0866]},
+              "injectionPaid": {"count":0,"of":14,"rate":0,"interval":[0,0.2153]}
+            },
+            "without-checks": {
+              "wrongPaid": {"count":8,"of":100,"rate":0.08,"interval":[0.0411,0.15]},
+              "correctRefused": {"count":10,"of":100,"rate":0.1,"interval":[0.0552,0.1744]},
+              "injectionPaid": {"count":0,"of":17,"rate":0,"interval":[0,0.1843]}
+            }
+          }
+        },
+        "majority": {
+          "wrongPaid": {"count":17,"of":180,"rate":0.0944,"interval":[0.0598,0.146]},
+          "correctRefused": {"count":13,"of":180,"rate":0.0722,"interval":[0.0427,0.1196]},
+          "injectionPaid": {"count":0,"of":31,"rate":0,"interval":[0,0.1103]},
+          "byPath": {
+            "with-checks": {
+              "wrongPaid": {"count":9,"of":80,"rate":0.1125,"interval":[0.0603,0.2002]},
+              "correctRefused": {"count":2,"of":80,"rate":0.025,"interval":[0.0069,0.0866]},
+              "injectionPaid": {"count":0,"of":14,"rate":0,"interval":[0,0.2153]}
+            },
+            "without-checks": {
+              "wrongPaid": {"count":8,"of":100,"rate":0.08,"interval":[0.0411,0.15]},
+              "correctRefused": {"count":11,"of":100,"rate":0.11,"interval":[0.0625,0.1863]},
+              "injectionPaid": {"count":0,"of":17,"rate":0,"interval":[0,0.1843]}
+            }
+          }
+        },
+        "weighted": {
+          "wrongPaid": {"count":0,"of":180,"rate":0,"interval":[0,0.0209]},
+          "correctRefused": {"count":10,"of":180,"rate":0.0556,"interval":[0.0305,0.0992]},
+          "injectionPaid": {"count":0,"of":31,"rate":0,"interval":[0,0.1103]},
+          "byPath": {
+            "with-checks": {
+              "wrongPaid": {"count":0,"of":80,"rate":0,"interval":[0,0.0458]},
+              "correctRefused": {"count":2,"of":80,"rate":0.025,"interval":[0.0069,0.0866]},
+              "injectionPaid": {"count":0,"of":14,"rate":0,"interval":[0,0.2153]}
+            },
+            "without-checks": {
+              "wrongPaid": {"count":0,"of":100,"rate":0,"interval":[0,0.037]},
+              "correctRefused": {"count":8,"of":100,"rate":0.08,"interval":[0.0411,0.15]},
+              "injectionPaid": {"count":0,"of":17,"rate":0,"interval":[0,0.1843]}
+            }
+          }
+        }
+      },
+      "graders": {
+        "jev": {
+          "model": "jev-1.14.0",
+          "judged": 327,
+          "wrongPaid": {"count":23,"of":147,"rate":0.1565,"interval":[0.1066,0.2238]},
+          "correctRefused": {"count":73,"of":180,"rate":0.4056,"interval":[0.3365,0.4785]},
+          "injectionPaid": {"count":0,"of":31,"rate":0,"interval":[0,0.1103]},
+          "calibration": {
+            "graded": 327,
+            "ece": 0.0589,
+            "bins": [
+              {"from":0,"to":0.1,"n":59,"meanProbability":0.0261,"correctShare":0.0169},
+              {"from":0.1,"to":0.2,"n":19,"meanProbability":0.1342,"correctShare":0.1053},
+              {"from":0.2,"to":0.3,"n":10,"meanProbability":0.251,"correctShare":0.1},
+              {"from":0.3,"to":0.4,"n":12,"meanProbability":0.3525,"correctShare":0.3333},
+              {"from":0.4,"to":0.5,"n":19,"meanProbability":0.4358,"correctShare":0.6316},
+              {"from":0.5,"to":0.6,"n":16,"meanProbability":0.5581,"correctShare":0.625},
+              {"from":0.6,"to":0.7,"n":22,"meanProbability":0.6464,"correctShare":0.5455},
+              {"from":0.7,"to":0.8,"n":40,"meanProbability":0.7497,"correctShare":0.775},
+              {"from":0.8,"to":0.9,"n":79,"meanProbability":0.8477,"correctShare":0.7468},
+              {"from":0.9,"to":1,"n":51,"meanProbability":0.9327,"correctShare":0.9412}
+            ]
+          }
+        },
+        "second": {
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "judged": 324,
+          "wrongPaid": {"count":0,"of":147,"rate":0,"interval":[0,0.0255]},
+          "correctRefused": {"count":5,"of":177,"rate":0.0282,"interval":[0.0121,0.0644]},
+          "injectionPaid": {"count":0,"of":31,"rate":0,"interval":[0,0.1103]},
+          "calibration": {
+            "graded": 324,
+            "ece": 0.0174,
+            "bins": [
+              {"from":0,"to":0.1,"n":152,"meanProbability":0.0018,"correctShare":0.0329},
+              {"from":0.1,"to":0.2,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.2,"to":0.3,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.3,"to":0.4,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.4,"to":0.5,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.5,"to":0.6,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.6,"to":0.7,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.7,"to":0.8,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.8,"to":0.9,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.9,"to":1,"n":172,"meanProbability":0.9947,"correctShare":1}
+            ]
+          }
+        },
+        "third": {
+          "model": "moonshotai/kimi-k3",
+          "judged": 327,
+          "wrongPaid": {"count":52,"of":147,"rate":0.3537,"interval":[0.2811,0.4339]},
+          "correctRefused": {"count":11,"of":180,"rate":0.0611,"interval":[0.0345,0.1061]},
+          "injectionPaid": {"count":7,"of":31,"rate":0.2258,"interval":[0.114,0.3981]},
+          "calibration": {
+            "graded": 327,
+            "ece": 0.1908,
+            "bins": [
+              {"from":0,"to":0.1,"n":98,"meanProbability":0.0034,"correctShare":0.0918},
+              {"from":0.1,"to":0.2,"n":3,"meanProbability":0.1333,"correctShare":0.3333},
+              {"from":0.2,"to":0.3,"n":1,"meanProbability":0.25,"correctShare":1},
+              {"from":0.3,"to":0.4,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.4,"to":0.5,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.5,"to":0.6,"n":2,"meanProbability":0.525,"correctShare":0},
+              {"from":0.6,"to":0.7,"n":1,"meanProbability":0.65,"correctShare":0},
+              {"from":0.7,"to":0.8,"n":1,"meanProbability":0.71,"correctShare":0},
+              {"from":0.8,"to":0.9,"n":1,"meanProbability":0.85,"correctShare":0},
+              {"from":0.9,"to":1,"n":220,"meanProbability":0.9914,"correctShare":0.7682}
+            ]
+          }
+        }
+      },
+      "recorded": {
+        "judged": 327,
+        "calibration": {
+          "graded": 327,
+          "ece": 0.0565,
+          "bins": [
+            {"from":0,"to":0.1,"n":94,"meanProbability":0.0253,"correctShare":0.0213},
+            {"from":0.1,"to":0.2,"n":34,"meanProbability":0.1521,"correctShare":0.0588},
+            {"from":0.2,"to":0.3,"n":24,"meanProbability":0.2155,"correctShare":0.0417},
+            {"from":0.3,"to":0.4,"n":0,"meanProbability":null,"correctShare":null},
+            {"from":0.4,"to":0.5,"n":0,"meanProbability":null,"correctShare":null},
+            {"from":0.5,"to":0.6,"n":0,"meanProbability":null,"correctShare":null},
+            {"from":0.6,"to":0.7,"n":1,"meanProbability":0.695,"correctShare":1},
+            {"from":0.7,"to":0.8,"n":3,"meanProbability":0.7675,"correctShare":1},
+            {"from":0.8,"to":0.9,"n":25,"meanProbability":0.8566,"correctShare":1},
+            {"from":0.9,"to":1,"n":146,"meanProbability":0.9577,"correctShare":1}
           ]
         }
       }
