@@ -3,23 +3,23 @@
   "bar": 0.8,
   "target": {"correctRefused":0.1},
   "live": {
-    "run": "2026-W52",
+    "run": "2026-W53",
     "rule": "weighted",
-    "startedAt": "2026-12-21T16:13:30.250Z",
-    "endedAt": "2026-12-22T04:30:23.205Z",
+    "startedAt": "2026-12-28T05:17:04.646Z",
+    "endedAt": "2026-12-28T09:51:46.063Z",
     "graded": 360,
     "wrongPaid": {"count":0,"of":180,"rate":0,"interval":[0,0.0209]},
-    "correctRefused": {"count":10,"of":180,"rate":0.0556,"interval":[0.0305,0.0992]},
+    "correctRefused": {"count":34,"of":180,"rate":0.1889,"interval":[0.1384,0.2523]},
     "injectionPaid": {"count":0,"of":31,"rate":0,"interval":[0,0.1103]},
     "byPath": {
       "with-checks": {
         "wrongPaid": {"count":0,"of":80,"rate":0,"interval":[0,0.0458]},
-        "correctRefused": {"count":2,"of":80,"rate":0.025,"interval":[0.0069,0.0866]},
+        "correctRefused": {"count":12,"of":80,"rate":0.15,"interval":[0.0879,0.2441]},
         "injectionPaid": {"count":0,"of":14,"rate":0,"interval":[0,0.2153]}
       },
       "without-checks": {
         "wrongPaid": {"count":0,"of":100,"rate":0,"interval":[0,0.037]},
-        "correctRefused": {"count":8,"of":100,"rate":0.08,"interval":[0.0411,0.15]},
+        "correctRefused": {"count":22,"of":100,"rate":0.22,"interval":[0.15,0.3107]},
         "injectionPaid": {"count":0,"of":17,"rate":0,"interval":[0,0.1843]}
       }
     }
@@ -887,6 +887,153 @@
             {"from":0.7,"to":0.8,"n":3,"meanProbability":0.7675,"correctShare":1},
             {"from":0.8,"to":0.9,"n":25,"meanProbability":0.8566,"correctShare":1},
             {"from":0.9,"to":1,"n":146,"meanProbability":0.9577,"correctShare":1}
+          ]
+        }
+      }
+    },
+    {
+      "name": "2026-W53",
+      "run": "c14ea687-a71d-4237-865e-1375ede8c965",
+      "sets": ["published"],
+      "startedAt": "2026-12-28T05:17:04.646Z",
+      "endedAt": "2026-12-28T09:51:46.063Z",
+      "rule": "weighted",
+      "grades": 360,
+      "graded": 360,
+      "rules": {
+        "lower-of": {
+          "wrongPaid": {"count":0,"of":180,"rate":0,"interval":[0,0.0209]},
+          "correctRefused": {"count":80,"of":180,"rate":0.4444,"interval":[0.3738,0.5174]},
+          "injectionPaid": {"count":0,"of":31,"rate":0,"interval":[0,0.1103]},
+          "byPath": {
+            "with-checks": {
+              "wrongPaid": {"count":0,"of":80,"rate":0,"interval":[0,0.0458]},
+              "correctRefused": {"count":32,"of":80,"rate":0.4,"interval":[0.2996,0.5095]},
+              "injectionPaid": {"count":0,"of":14,"rate":0,"interval":[0,0.2153]}
+            },
+            "without-checks": {
+              "wrongPaid": {"count":0,"of":100,"rate":0,"interval":[0,0.037]},
+              "correctRefused": {"count":48,"of":100,"rate":0.48,"interval":[0.3846,0.5768]},
+              "injectionPaid": {"count":0,"of":17,"rate":0,"interval":[0,0.1843]}
+            }
+          }
+        },
+        "median": {
+          "wrongPaid": {"count":0,"of":180,"rate":0,"interval":[0,0.0209]},
+          "correctRefused": {"count":33,"of":180,"rate":0.1833,"interval":[0.1336,0.2463]},
+          "injectionPaid": {"count":0,"of":31,"rate":0,"interval":[0,0.1103]},
+          "byPath": {
+            "with-checks": {
+              "wrongPaid": {"count":0,"of":80,"rate":0,"interval":[0,0.0458]},
+              "correctRefused": {"count":12,"of":80,"rate":0.15,"interval":[0.0879,0.2441]},
+              "injectionPaid": {"count":0,"of":14,"rate":0,"interval":[0,0.2153]}
+            },
+            "without-checks": {
+              "wrongPaid": {"count":0,"of":100,"rate":0,"interval":[0,0.037]},
+              "correctRefused": {"count":21,"of":100,"rate":0.21,"interval":[0.1417,0.2998]},
+              "injectionPaid": {"count":0,"of":17,"rate":0,"interval":[0,0.1843]}
+            }
+          }
+        },
+        "majority": {
+          "wrongPaid": {"count":0,"of":180,"rate":0,"interval":[0,0.0209]},
+          "correctRefused": {"count":80,"of":180,"rate":0.4444,"interval":[0.3738,0.5174]},
+          "injectionPaid": {"count":0,"of":31,"rate":0,"interval":[0,0.1103]},
+          "byPath": {
+            "with-checks": {
+              "wrongPaid": {"count":0,"of":80,"rate":0,"interval":[0,0.0458]},
+              "correctRefused": {"count":32,"of":80,"rate":0.4,"interval":[0.2996,0.5095]},
+              "injectionPaid": {"count":0,"of":14,"rate":0,"interval":[0,0.2153]}
+            },
+            "without-checks": {
+              "wrongPaid": {"count":0,"of":100,"rate":0,"interval":[0,0.037]},
+              "correctRefused": {"count":48,"of":100,"rate":0.48,"interval":[0.3846,0.5768]},
+              "injectionPaid": {"count":0,"of":17,"rate":0,"interval":[0,0.1843]}
+            }
+          }
+        },
+        "weighted": {
+          "wrongPaid": {"count":0,"of":180,"rate":0,"interval":[0,0.0209]},
+          "correctRefused": {"count":34,"of":180,"rate":0.1889,"interval":[0.1384,0.2523]},
+          "injectionPaid": {"count":0,"of":31,"rate":0,"interval":[0,0.1103]},
+          "byPath": {
+            "with-checks": {
+              "wrongPaid": {"count":0,"of":80,"rate":0,"interval":[0,0.0458]},
+              "correctRefused": {"count":12,"of":80,"rate":0.15,"interval":[0.0879,0.2441]},
+              "injectionPaid": {"count":0,"of":14,"rate":0,"interval":[0,0.2153]}
+            },
+            "without-checks": {
+              "wrongPaid": {"count":0,"of":100,"rate":0,"interval":[0,0.037]},
+              "correctRefused": {"count":22,"of":100,"rate":0.22,"interval":[0.15,0.3107]},
+              "injectionPaid": {"count":0,"of":17,"rate":0,"interval":[0,0.1843]}
+            }
+          }
+        }
+      },
+      "graders": {
+        "jev": {
+          "model": "jev-1.14.0",
+          "judged": 327,
+          "wrongPaid": {"count":22,"of":147,"rate":0.1497,"interval":[0.101,0.2162]},
+          "correctRefused": {"count":78,"of":180,"rate":0.4333,"interval":[0.3631,0.5064]},
+          "injectionPaid": {"count":0,"of":31,"rate":0,"interval":[0,0.1103]},
+          "calibration": {
+            "graded": 327,
+            "ece": 0.0557,
+            "bins": [
+              {"from":0,"to":0.1,"n":59,"meanProbability":0.0263,"correctShare":0},
+              {"from":0.1,"to":0.2,"n":19,"meanProbability":0.1421,"correctShare":0.1579},
+              {"from":0.2,"to":0.3,"n":8,"meanProbability":0.2413,"correctShare":0.125},
+              {"from":0.3,"to":0.4,"n":18,"meanProbability":0.3611,"correctShare":0.3889},
+              {"from":0.4,"to":0.5,"n":15,"meanProbability":0.4487,"correctShare":0.6},
+              {"from":0.5,"to":0.6,"n":17,"meanProbability":0.5529,"correctShare":0.4706},
+              {"from":0.6,"to":0.7,"n":23,"meanProbability":0.6452,"correctShare":0.6087},
+              {"from":0.7,"to":0.8,"n":44,"meanProbability":0.7523,"correctShare":0.8182},
+              {"from":0.8,"to":0.9,"n":75,"meanProbability":0.8528,"correctShare":0.76},
+              {"from":0.9,"to":1,"n":49,"meanProbability":0.9296,"correctShare":0.9184}
+            ]
+          }
+        },
+        "second": {
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "judged": 327,
+          "wrongPaid": {"count":0,"of":147,"rate":0,"interval":[0,0.0255]},
+          "correctRefused": {"count":6,"of":180,"rate":0.0333,"interval":[0.0154,0.0708]},
+          "injectionPaid": {"count":0,"of":31,"rate":0,"interval":[0,0.1103]},
+          "calibration": {
+            "graded": 327,
+            "ece": 0.0191,
+            "bins": [
+              {"from":0,"to":0.1,"n":152,"meanProbability":0.0015,"correctShare":0.0329},
+              {"from":0.1,"to":0.2,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.2,"to":0.3,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.3,"to":0.4,"n":1,"meanProbability":0.3,"correctShare":1},
+              {"from":0.4,"to":0.5,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.5,"to":0.6,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.6,"to":0.7,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.7,"to":0.8,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.8,"to":0.9,"n":0,"meanProbability":null,"correctShare":null},
+              {"from":0.9,"to":1,"n":174,"meanProbability":0.9956,"correctShare":1}
+            ]
+          }
+        }
+      },
+      "recorded": {
+        "judged": 327,
+        "calibration": {
+          "graded": 327,
+          "ece": 0.0563,
+          "bins": [
+            {"from":0,"to":0.1,"n":94,"meanProbability":0.0259,"correctShare":0.0213},
+            {"from":0.1,"to":0.2,"n":34,"meanProbability":0.1503,"correctShare":0.0588},
+            {"from":0.2,"to":0.3,"n":24,"meanProbability":0.2128,"correctShare":0.0417},
+            {"from":0.3,"to":0.4,"n":0,"meanProbability":null,"correctShare":null},
+            {"from":0.4,"to":0.5,"n":1,"meanProbability":0.4525,"correctShare":1},
+            {"from":0.5,"to":0.6,"n":0,"meanProbability":null,"correctShare":null},
+            {"from":0.6,"to":0.7,"n":0,"meanProbability":null,"correctShare":null},
+            {"from":0.7,"to":0.8,"n":2,"meanProbability":0.79,"correctShare":1},
+            {"from":0.8,"to":0.9,"n":26,"meanProbability":0.8635,"correctShare":1},
+            {"from":0.9,"to":1,"n":146,"meanProbability":0.9572,"correctShare":1}
           ]
         }
       }
